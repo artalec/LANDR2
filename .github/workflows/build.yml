@@ -1,0 +1,34 @@
+name: LanRD Desktop
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: rustup toolchain install stable --profile minimal
+      - run: cargo +stable test --locked
+      - run: cargo +stable build --locked --release
+      - run: Copy-Item target/release/lanrd.exe LanRD.exe
+      - uses: actions/upload-artifact@v6
+        with:
+          name: LanRD-Windows-x64
+          path: LanRD.exe
+          if-no-files-found: error
+  mac:
+    runs-on: macos-15
+    env:
+      MACOSX_DEPLOYMENT_TARGET: '14.0'
+    steps:
+      - uses: actions/checkout@v6
+      - run: rustup toolchain install stable --profile minimal --target aarch64-apple-darwin,x86_64-apple-darwin
+      - run: cargo +stable test --locked
+      - run: cargo +stable build --release --locked --target aarch64-apple-darwin
+      - run: cargo +stable build --release --locked --target x86_64-apple-darwin
+      - run: bash package-mac.sh
+      - uses: actions/upload-artifact@v6
+        with:
+          name: LanRD-macOS-Universal
+          path: LanRD-Mac.zip
+          if-no-files-found: error
